@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PASCAL47</title>
+<style>
+:root{color-scheme:dark;--bg:#071624;--card:#0f2b42;--line:#2a5773;--cyan:#5fe3ee;--gold:#f0c56a;--text:#e6f4f8;--dim:#93b4c4}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(at top,#12405a,var(--bg) 60%) fixed;color:var(--text);font:15px/1.6 system-ui,"Noto Sans Thai",sans-serif}
+.wrap{max-width:1150px;margin:auto;padding:12px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:6px 4px 14px;border-bottom:1px solid var(--line)}
+h1{margin:0;font:700 2rem/1.1 Georgia,serif;letter-spacing:2px}h1 span{color:var(--gold)}
+header p{margin:0;color:var(--dim);font-size:.8rem}
+h2{margin:0 0 8px;font-size:1.15rem;line-height:1.3}h3{color:var(--gold);margin:4px 0}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+button{font:inherit;color:var(--text);background:#17445f;border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer}
+button:hover,nav button.on{border-color:var(--cyan);box-shadow:0 0 10px #5fe3ee66}
+nav button{background:transparent;border-color:transparent}nav button.on{background:#17445f}
+:focus-visible{outline:2px solid var(--gold)}
+.tab{display:none;padding-top:14px}.tab.on{display:grid;gap:14px}
+.card{background:linear-gradient(150deg,var(--card),#0a2033);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 0 18px #5fe3ee1c;min-width:0}
+#overview{grid-template-columns:repeat(12,minmax(0,1fr))}
+.banner{grid-column:span 7;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;background-image:repeating-linear-gradient(90deg,transparent 0 38px,#5fe3ee12 38px 39px),repeating-linear-gradient(0deg,var(--card) 0 38px,#1b4a63 38px 39px)}
+.galton{grid-column:span 5}.control{grid-column:span 3}.water{grid-column:span 6}.alerts{grid-column:span 3}
+#simulation>.card{grid-column:1/-1}
+@media(max-width:850px){#overview>.card{grid-column:1/-1}}
+canvas,svg{display:block;max-width:100%}canvas{width:100%}
+input[type=range]{width:100%;accent-color:var(--cyan)}
+input:not([type=range],[type=checkbox]){width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:#06131f;color:var(--text)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.stack button{width:100%;margin-top:8px}
+small{color:var(--dim)}
+.phone{border:6px solid #02080e;border-radius:28px;background:#313338;padding:10px;height:320px;overflow:auto}
+.msg{background:#e9f1f5;color:#10222e;border-radius:10px;padding:7px 9px;margin-bottom:8px;font-size:.78rem;white-space:pre-line}
+#status{text-align:center;font-weight:700}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}.scroll{overflow-x:auto}.num{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.w{fill:none;stroke-width:2.5}.live{stroke-width:4;stroke-dasharray:8 5;animation:flow .4s linear infinite}@keyframes flow{to{stroke-dashoffset:-13}}
+#circuit text{fill:#cde;font-size:11px}.beep{animation:beep .5s infinite}@keyframes beep{50%{fill:#ff5d6c}}button.act{background:#8a6a22}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>PASCAL<span>47</span></h1><p>Innovating Flood Safety with Pascal's Geometry</p></div>
+  <button id="lang">English</button>
+  <nav>
+    <button class="on" data-tab="overview">Overview</button><button data-tab="theory">Theory</button>
+    <button data-tab="simulation">Simulation</button><button data-tab="alertsTab">Alerts</button>
+    <button data-tab="hardware">Hardware</button>
+    <button data-tab="community">Community</button>
+  </nav>
+</header>
+
+<main>
+<section id="overview" class="tab on">
+  <div class="card banner">
+    <div><h2>Pascal's Triangle &amp;<br>Sierpinski Fractal</h2><small>Generating antenna geometry<br>Modulo 2 → fractal pattern</small>
+    <div class="row"><button data-go="theory">Explore the theory</button></div></div>
+    <canvas id="mini" width="300" height="270" style="max-width:300px"></canvas>
+  </div>
+  <div class="card galton" id="galtonCard">
+    <h2>Galton Board Simulation</h2><small>Binomial distribution, simulated balls: <b id="count">0</b></small>
+    <canvas id="board" width="440" height="330" aria-label="Galton board"></canvas>
+    <div class="row"><button id="start">Start Simulation</button><button id="reset">Reset</button><small>Gold line = expected curve</small></div>
+  </div>
+  <div class="card control stack" id="controlCard">
+    <h2>PASCAL47 Control Panel</h2>
+    <label><input type="checkbox" id="auto" checked> Auto alert</label><br>
+    <label><input type="checkbox" id="noise"> Add noise (waves)</label>
+    <p>Simulated water level: <b id="levelText">–</b><br><small id="distText"></small></p>
+    <input type="range" id="level" min="0" max="100" value="0" aria-label="Water level in cm">
+    <div class="num"><label>Tank cm<input type="number" id="tank" value="100" min="10" max="400"></label><label>Yellow<input type="number" id="yellow" value="50"></label><label>Red<input type="number" id="red" value="80"></label></div>
+    <small>Water level = tank height − sensor distance</small>
+    <button id="generate">Auto-generate Pascal Triangle</button>
+    <button class="test">Test Alert</button>
+    <button data-go="alertsTab">Alert settings</button>
+  </div>
+  <div class="card water" id="waterCard">
+    <h2>Water Level Monitoring</h2><small>Simulated data</small>
+    <svg viewBox="0 0 240 140" style="margin:auto;width:320px">
+      <path d="M20 120A100 100 0 0 1 220 120" fill="none" stroke="#1d465f" stroke-width="18"/>
+      <path id="arc" d="M20 120A100 100 0 0 1 220 120" fill="none" stroke-width="18" pathLength="100"/>
+      <line id="needle" x1="120" y1="120" x2="42" y2="120" stroke="#f0c56a" stroke-width="4"/>
+      <circle cx="120" cy="120" r="7" fill="#f0c56a"/>
+      <text id="gauge" x="120" y="95" fill="#fff" font-size="22" text-anchor="middle"></text>
+      <g fill="#93b4c4" font-size="10"><text x="14" y="138">0</text><text id="max" x="207" y="138">100</text></g>
+    </svg>
+    <div id="status" aria-live="polite"></div>
+    <p>Rising speed: <b id="rate">–</b> | Time to red: <b id="eta">–</b></p>
+    <small>History (Simulated, cm): <span style="color:#8a9aa8">■ raw</span> <span style="color:var(--cyan)">■ filtered (Pascal)</span></small>
+    <canvas id="trend" width="520" height="140"></canvas>
+    <div class="row"><button id="csv">Download CSV</button><button id="clear">Clear history</button></div>
+    <small>Node map (simulated): N1, N2, N3</small>
+    <svg viewBox="0 0 520 110">
+      <rect width="520" height="110" rx="10" fill="#08263b"/>
+      <path d="M0 80C90 20 180 110 280 55S440 30 520 60" fill="none" stroke="#2784a8" stroke-width="14"/>
+      <g id="nodes" stroke="#fff" stroke-width="2"><circle cx="90" cy="50" r="9"/><circle cx="260" cy="65" r="9"/><circle cx="430" cy="45" r="9"/></g>
+      <g fill="#fff" font-size="11"><text x="83" y="30">N1</text><text x="253" y="45">N2</text><text x="423" y="25">N3</text></g>
+    </svg>
+  </div>
+  <div class="card alerts">
+    <h2>Alert log <small>(Simulated)</small></h2>
+    <div class="phone" id="phone"><small id="empty">No alerts yet</small></div>
+  </div>
+</section>
+
+<section id="theory" class="tab">
+  <div class="card">
+    <h2>สามเหลี่ยมปาสคาล</h2>
+    <p>เริ่มจากเลข 1 ที่ยอด ขอบทั้งสองข้างเป็น 1 เสมอ ตัวเลขข้างในได้จากการบวกสองตัวที่อยู่เหนือมัน</p>
+    <p>ตัวเลขแถวที่ n ตำแหน่งที่ k (เริ่มนับจาก 0) คือ <b>C(n,k) = n! / (k!(n−k)!)</b> หมายถึงจำนวนวิธีเลือกของ k ชิ้นจาก n ชิ้น เช่น C(4,2) = 6</p>
+    <p>ผลรวมของแถวที่ n คือ <b>2ⁿ</b> เช่น แถว 4: 1+4+6+4+1 = 16</p>
+    <h3>เชื่อมกับการแจกแจงทวินาม</h3>
+    <p>ลูกบอลผ่านหมุด n แถว แต่ละครั้งไปซ้ายหรือขวาด้วยโอกาสเท่ากัน โอกาสตกช่องที่ k คือ <b>C(n,k) / 2ⁿ</b> นี่คือหลักการของกระดาน Galton</p>
+  </div>
+  <div class="card">
+    <h2>สามเหลี่ยม Sierpinski</h2>
+    <p>เริ่มจากสามเหลี่ยมทึบ แบ่งเป็น 4 รูปเล็ก ตัดรูปตรงกลางออก แล้วทำซ้ำกับ 3 รูปที่เหลือไปเรื่อย ๆ</p>
+    <p><b>ความคล้ายตัวเอง:</b> ซูมเข้าไปที่มุมใดก็เห็นรูปเหมือนรูปใหญ่</p>
+    <p><b>มิติแฟร็กทัล:</b> มีสำเนา 3 ชิ้น แต่ละชิ้นย่อครึ่งหนึ่ง จึงได้ log 3 / log 2 ≈ <b>1.585</b> (มากกว่าเส้น แต่น้อยกว่าพื้นผิว)</p>
+  </div>
+  <div class="card">
+    <h2>เชื่อมกัน: ระบายสีเลขคี่ (mod 2)</h2>
+    <p>ระบายสีช่องที่ C(n,k) เป็นเลขคี่ (หาร 2 เหลือเศษ 1) จะได้ลาย Sierpinski ลองเลื่อนดู โดยเฉพาะ 8, 16, 32, 64 แถว</p>
+    <label>จำนวนแถว: <b id="rowText"></b><input type="range" id="rows" min="1" max="64" value="16"></label>
+    <canvas id="pascal" width="760" height="660" style="max-width:760px;margin:auto"></canvas>
+  </div>
+  <div class="card">
+    <h2>ตัวกรองปาสคาล</h2>
+    <p>ใช้แถวที่ 4 ของสามเหลี่ยมปาสคาล <b>1, 4, 6, 4, 1</b> (ผลรวม 16) เป็นน้ำหนักเฉลี่ยค่าจากเซนเซอร์ 5 ค่าล่าสุด</p>
+    <p><b>y = (x₁ + 4x₂ + 6x₃ + 4x₄ + x₅) / 16</b></p>
+    <p>ค่ากลางมีน้ำหนักมากที่สุด คลื่นที่ทำให้ค่ากระโดดชั่วครู่จึงถูกเกลี่ยลง ช่วยลดการแจ้งเตือนผิดพลาด (แต่ไม่ได้กำจัดทั้งหมด) ข้อแลกเปลี่ยนคือผลช้าลงประมาณ 2 ค่าการอ่าน</p>
+    <p><small>ลองเปิด “Add noise” ในแผงควบคุม แล้วเทียบเส้น raw กับ filtered</small></p>
+  </div>
+  <div class="card">
+    <h2>การประยุกต์: เสาอากาศแฟร็กทัล</h2>
+    <p>เสาอากาศรูป Sierpinski มีโครงสร้างซ้ำหลายขนาด จึงทำงานได้หลายย่านความถี่ในเสาเดียว และช่วยประหยัดพื้นที่ได้</p>
+    <p><b>แนวคิดสำหรับโหนดวัดน้ำท่วม:</b> เซนเซอร์วัดระดับน้ำ → ไมโครคอนโทรลเลอร์ → ส่งข้อมูลไร้สาย (เช่น LoRa หรือ Wi-Fi) ผ่านเสาอากาศแฟร็กทัล → แจ้งเตือนชุมชน</p>
+    <p><small>ข้อควรรู้: ต้องคำนวณขนาด จำลอง และวัดจริงให้ตรงกับความถี่ที่ใช้ ลายแฟร็กทัลอย่างเดียวไม่รับประกันว่าสัญญาณจะดีขึ้น</small></p>
+  </div>
+</section>
+
+<section id="simulation" class="tab"><div class="card" id="lab"><h2>Hardware Simulation</h2>
+  <div class="row"><button id="add">Add water</button><button id="drain">Drain</button><button id="rain">Rain</button><button id="labReset">Reset</button><button id="demo">Demo</button><button id="mute">Mute buzzer</button></div>
+  <div class="scroll"><svg id="circuit" viewBox="0 0 640 335" style="width:100%;min-width:520px">
+  <path class="w echo" d="M140 70H200V25H470V45" stroke="#c233b0"/><text x="145" y="66">5V</text><path class="w echo" d="M140 95H215V35H485V45" stroke="#ffd04a"/><text x="145" y="91">TRIG 5</text><path class="w echo" d="M140 120H230V45H330V15H500V45" stroke="#3fbf7f"/><text x="145" y="116">ECHO 18</text><path class="w oled" d="M140 155H250V215" stroke="#e0466b"/><text x="145" y="151">SDA 21</text><path class="w oled" d="M140 180H275V215" stroke="#2fb3a0"/><text x="145" y="176">SCL 22</text><path class="w buz" d="M140 225H190V300H245" stroke="#ff9d80"/><text x="145" y="221">GPIO 4</text><path class="w" d="M80 250V322H440V15H500" stroke="#3b82f6"/><text x="85" y="318">GND</text>
+  <path class="w" d="M140 205H325V215" stroke="#c233b0"/><text x="145" y="201">3V3</text><path class="w" d="M350 322V280M265 322V320" stroke="#3b82f6"/>
+  <rect x="30" y="45" width="110" height="205" rx="8" fill="#111820" stroke="#667"/><rect x="50" y="60" width="70" height="55" fill="#aab"/><text x="85" y="92" style="fill:#111;font-size:15px" text-anchor="middle">ESP32</text>
+  <rect x="525" y="60" width="100" height="250" fill="#08202f" stroke="#9cd" stroke-width="3"/><rect id="water" x="527" y="308" width="96" height="0" fill="#2aa6bdaa"/>
+  <rect x="450" y="45" width="125" height="28" rx="4" fill="#1c63a8"/><circle cx="550" cy="59" r="11" fill="#bcc"/><circle cx="470" cy="59" r="11" fill="#bcc"/><text x="482" y="85">HC-SR04</text>
+  <g id="waves" fill="none" stroke="#f0c56a" stroke-width="2"><path/><path/><path/></g><text id="dist" x="575" y="325" text-anchor="middle"></text>
+  <rect x="235" y="215" width="130" height="65" rx="6" fill="#02080e" stroke="#2a8"/><text id="o1" x="300" y="243" text-anchor="middle" style="font-size:13px;fill:#5fe3ee"></text><text id="o2" x="300" y="265" text-anchor="middle" style="font-size:13px;fill:#5fe3ee"></text>
+  <circle id="buzzer" cx="265" cy="300" r="20" fill="#222" stroke="#777"/><text x="292" y="304">Buzzer</text>
+  </svg></div></div>
+</section>
+
+<section id="alertsTab" class="tab">
+  <div class="card">
+    <h2>ช่องทางแจ้งเตือน</h2>
+    <div class="row"><label><input type="checkbox" id="useL" checked> LINE</label><label><input type="checkbox" id="useD"> Discord</label><label><input type="checkbox" id="useT"> Telegram</label></div>
+    <label>Google Apps Script URL<input type="password" id="gas" autocomplete="off"></label>
+    <label>LINE secret key<input type="password" id="key" autocomplete="off"></label>
+    <label>Discord webhook URL<input type="password" id="hook" autocomplete="off"></label>
+    <label>Telegram bot token<input type="password" id="token" autocomplete="off"></label>
+    <label>Telegram chat ID<input type="text" id="chat" autocomplete="off"></label>
+    <div class="row"><button class="test">Test Alert</button></div>
+    <small>ค่าเหล่านี้ไม่ถูกบันทึก ปิดหน้าแล้วต้องกรอกใหม่</small>
+  </div>
+  <div class="card">
+    <h3>Discord</h3>
+    <ol><li>Server Settings → Integrations → Webhooks</li><li>กด New Webhook และเลือกห้อง</li><li>กด Copy Webhook URL แล้ววางด้านบน</li></ol>
+    <h3>Telegram</h3>
+    <ol><li>คุยกับ @BotFather พิมพ์ /newbot แล้วคัดลอก token</li><li>ส่งข้อความหาบอตของคุณ 1 ข้อความ</li><li>เปิด https://api.telegram.org/bot&lt;TOKEN&gt;/getUpdates แล้วดูเลข chat → id</li><li>กรอกทั้งสองค่า ติ๊ก Telegram และกด Test Alert</li></ol>
+    <p><small>ห้ามแชร์ token หรือ webhook URL</small></p>
+  </div>
+</section>
+
+<section id="hardware" class="tab">
+  <div class="card scroll">
+    <h2>อุปกรณ์และหน้าที่</h2>
+    <table><tr><th>อุปกรณ์</th><th>หน้าที่</th></tr>
+    <tr><td>ESP32</td><td>สมองกล อ่านเซนเซอร์ คำนวณ และต่อ Wi-Fi</td></tr>
+    <tr><td>HC-SR04</td><td>วัดระยะถึงผิวน้ำด้วยคลื่นอัลตราโซนิก</td></tr>
+    <tr><td>จอ OLED 0.96"</td><td>แสดงระดับน้ำและสถานะ</td></tr>
+    <tr><td>Piezo buzzer</td><td>ส่งเสียงเตือนที่จุดติดตั้ง</td></tr>
+    <tr><td>Alert API</td><td>ส่งข้อความผ่าน Discord หรือ Telegram</td></tr>
+    <tr><td>Breadboard</td><td>ต่อวงจรทดลองโดยไม่ต้องบัดกรี</td></tr>
+    <tr><td>สายจัมเปอร์</td><td>เชื่อมอุปกรณ์เข้าด้วยกัน</td></tr>
+    <tr><td>เสาอากาศ Sierpinski</td><td>ส่วนทดลองรับส่งสัญญาณไร้สายจากลายแฟร็กทัล</td></tr>
+    <tr><td>หัวแร้ง</td><td>บัดกรีขาอุปกรณ์และขั้วต่อเสาอากาศ</td></tr>
+    <tr><td>เวอร์เนียร์ดิจิทัล</td><td>วัดขนาดลายเสาอากาศและชิ้นส่วน</td></tr></table>
+  </div>
+  <div class="card scroll">
+    <h2>ตารางต่อสาย</h2>
+    <table><tr><th>ขาอุปกรณ์</th><th>ต่อกับ ESP32</th></tr>
+    <tr><td>HC-SR04 VCC / GND</td><td>5V / GND</td></tr>
+    <tr><td>HC-SR04 Trig</td><td>GPIO5</td></tr>
+    <tr><td>HC-SR04 Echo</td><td>ผ่านตัวต้านทาน 1kΩ เข้า GPIO18 และต่อ 2kΩ จาก GPIO18 ลง GND</td></tr>
+    <tr><td>OLED VCC / GND</td><td>3V3 / GND</td></tr>
+    <tr><td>OLED SDA / SCL</td><td>GPIO21 / GPIO22</td></tr>
+    <tr><td>Buzzer + / −</td><td>GPIO4 / GND</td></tr>
+    <tr><td>เสาอากาศ</td><td>ขั้ว U.FL ผ่านสายโคแอกซ์ (ต้องใช้ ESP32-WROOM-32U)</td></tr></table>
+    <p><b>ข้อควรระวัง:</b> ขา Echo ส่งไฟ 5V ต้องแบ่งแรงดันก่อนเข้า ESP32 และห้ามต่อเสาอากาศเข้าขา GPIO</p>
+  </div>
+</section>
+
+<section id="community" class="tab" style="place-items:center;min-height:60vh"><h2>เรามีคอมมูด้วยหรอ</h2></section>
+</main>
+<div id="toast" role="status" style="position:fixed;bottom:16px;left:50%;transform:translateX(-50%);padding:9px 16px;border-radius:8px;background:#000d;display:none;width:max-content;max-width:90%"></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const all = s => document.querySelectorAll(s);
+
+// Tabs: the Simulation tab borrows the live cards from Overview
+const homes = ['galtonCard', 'controlCard', 'waterCard'].map(id => ({el: $(id), next: $(id).nextElementSibling}));
+function show(name) {
+  if (name === 'simulation') homes.forEach(h => $('simulation').append(h.el));
+  else [...homes].reverse().forEach(h => $('overview').insertBefore(h.el, h.next));
+  all('.tab').forEach(t => t.classList.toggle('on', t.id === name));
+  all('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+}
+all('[data-tab],[data-go]').forEach(b => b.onclick = () => show(b.dataset.tab || b.dataset.go));
+
+// Pascal mod 2: C(n,k) is odd exactly when (n & k) === k
+function drawPascal(canvas, rows, numbers) {
+  const g = canvas.getContext('2d'), w = canvas.width / rows, h = canvas.height / rows;
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  for (let n = 0; n < rows; n++) {
+    let c = 1;
+    for (let k = 0; k <= n; k++) {
+      const x = canvas.width / 2 + (k - n / 2) * w, y = n * h, odd = (n & k) === k;
+      g.fillStyle = odd ? (k > n / 2 ? '#f0c56a' : '#5fe3ee') : '#1b435c';
+      g.fillRect(x - w * .45, y + h * .05, w * .9, h * .9);
+      if (numbers && rows <= 12) {
+        g.fillStyle = odd ? '#06131f' : '#fff';
+        g.font = `${Math.min(w / 3, 20)}px system-ui`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(c, x, y + h / 2);
+      }
+      c = c * (n - k) / (k + 1);
+    }
+  }
+}
+function setRows(n) {
+  $('rows').value = n;
+  $('rowText').textContent = n;
+  drawPascal($('pascal'), n, true);
+}
+$('rows').oninput = e => { clearInterval(growing); setRows(+e.target.value); };
+let growing;
+$('generate').onclick = () => {
+  show('theory');
+  clearInterval(growing);
+  let n = 1;
+  setRows(n);
+  $('pascal').scrollIntoView({block: 'center'});
+  growing = setInterval(() => { setRows(++n); if (n >= 32) clearInterval(growing); }, 100);
+};
+
+// Galton board
+const ROWS = 10, MAX = 500, board = $('board'), bg = board.getContext('2d');
+let bins, balls, total, running = false, tick = 0;
+const px = (row, rights) => 220 + (rights - row / 2) * 38;
+function reset() {
+  bins = Array(ROWS + 1).fill(0);
+  balls = []; total = 0; running = false;
+  $('start').textContent = tr('Start Simulation', 'เริ่มจำลอง');
+  $('count').textContent = 0;
+}
+$('start').onclick = () => {
+  if (total >= MAX) reset();
+  running = !running;
+  $('start').textContent = running ? tr('Pause', 'หยุดชั่วคราว') : tr('Start Simulation', 'เริ่มจำลอง');
+};
+$('reset').onclick = reset;
+function frame() {
+  bg.clearRect(0, 0, 440, 330);
+  bg.fillStyle = '#5fe3ee';
+  for (let r = 0; r < ROWS; r++)
+    for (let i = 0; i <= r; i++) { bg.beginPath(); bg.arc(px(r, i), 25 + r * 17, 3, 0, 7); bg.fill(); }
+  if (running && ++tick % 5 === 0 && total + balls.length < MAX) {
+    const path = [0];
+    for (let r = 0; r < ROWS; r++) path.push(path[r] + (Math.random() < .5 ? 1 : 0));
+    balls.push({t: 0, path});
+  }
+  if (running) balls.forEach(b => b.t += .12);
+  balls = balls.filter(b => {
+    if (b.t < ROWS) return true;
+    bins[b.path[ROWS]]++; total++;
+    $('count').textContent = total;
+    return false;
+  });
+  if (running && total >= MAX) { running = false; $('start').textContent = tr('Run again', 'เล่นอีกครั้ง'); }
+  // Expected count in bin k = total * C(10,k) / 2^10
+  let c = 1;
+  const expected = bins.map((_, k) => { const e = total * c / 1024; c = c * (ROWS - k) / (k + 1); return e; });
+  const scale = 125 / Math.max(10, ...bins, ...expected);
+  bg.fillStyle = '#2aa6bd';
+  bins.forEach((v, k) => bg.fillRect(px(ROWS, k) - 16, 325 - v * scale, 32, v * scale));
+  bg.strokeStyle = '#f0c56a';
+  bg.lineWidth = 2;
+  bg.beginPath();
+  expected.forEach((v, k) => bg.lineTo(px(ROWS, k), 325 - v * scale));
+  bg.stroke();
+  bg.fillStyle = '#f0c56a';
+  balls.forEach(b => {
+    const r = Math.floor(b.t), f = b.t - r;
+    const x = px(r, b.path[r]) * (1 - f) + px(r + 1, b.path[r + 1]) * f;
+    bg.beginPath(); bg.arc(x, 14 + b.t * 17, 5, 0, 7); bg.fill();
+  });
+  requestAnimationFrame(frame);
+}
+
+// Water level: sample once per second after the first slider move
+const LEVELS = {Green: '#48d597', Yellow: '#ffd04a', Red: '#ff5d6c'};
+let data = [], raws = [], timer, lastStatus = 'Green', alerted = 0;
+const cfg = () => ({tank: +$('tank').value, yellow: +$('yellow').value, red: +$('red').value});
+function statusOf(v) {
+  const {yellow, red} = cfg();
+  const s = v >= red ? 'Red' : v >= yellow ? 'Yellow' : 'Green';
+  // 2 cm margin before stepping down, so waves do not flip the status
+  if (lastStatus === 'Red' && v > red - 2) return 'Red';
+  if (lastStatus === 'Yellow' && s === 'Green' && v > yellow - 2) return 'Yellow';
+  return s;
+}
+// Weighted average with Pascal row 4 (fewer weights until 5 readings exist)
+function filter(values) {
+  const last = values.slice(-5), w = [1, 4, 6, 4, 1].slice(0, last.length);
+  return last.reduce((sum, v, i) => sum + v * w[i], 0) / w.reduce((a, b) => a + b);
+}
+function sample() {
+  const {tank} = cfg(), noise = $('noise').checked ? (Math.random() - .5) * 16 : 0;
+  const distance = Math.min(tank, Math.max(0, tank - water + noise));
+  const raw = tank - distance;
+  raws.push(raw);
+  const value = filter(raws), status = statusOf(value);
+  data.push({time: new Date(), raw, value, status});
+  if (data.length > 600) { data.shift(); raws.shift(); }
+  const rank = {Green: 0, Yellow: 1, Red: 2}[status];
+  lastStatus = status;
+  render();
+  if (rank > alerted || (!rank && alerted)) { alerted = rank; if ($('auto').checked) sendAlert(false); }
+  if (status === 'Red') beep();
+  flash();
+}
+// Slope of the filtered level over the last 60 s, in cm/min
+function slope() {
+  const d = data.slice(-60);
+  if (d.length < 10) return null;
+  const t = d.map(p => (p.time - d[0].time) / 60000);
+  const mt = t.reduce((a, b) => a + b) / d.length, mv = d.reduce((a, p) => a + p.value, 0) / d.length;
+  const den = t.reduce((a, x) => a + (x - mt) ** 2, 0);
+  return den ? d.reduce((a, p, i) => a + (t[i] - mt) * (p.value - mv), 0) / den : null;
+}
+function render() {
+  const {tank, red} = cfg(), p = data.at(-1), v = p ? p.value : 0, color = p ? LEVELS[p.status] : '#5b7585';
+  const pct = Math.min(100, v / tank * 100);
+  $('levelText').textContent = p ? water.toFixed(0) + ' cm' : '–';
+  $('distText').textContent = p ? `${tr('Sensor distance', 'ระยะเซนเซอร์')}: ${(tank - p.raw).toFixed(1)} cm` : '';
+  $('gauge').textContent = p ? v.toFixed(1) + ' cm' : '–';
+  $('max').textContent = tank;
+  $('status').textContent = p ? `${tr('Status', 'สถานะ')}: ${statusName(p.status)} (${tr('Simulated', 'ข้อมูลจำลอง')})` : tr('Not connected: no data yet', 'ยังไม่เชื่อมต่อ: ยังไม่มีข้อมูล');
+  $('status').style.color = color;
+  $('arc').style.cssText = `stroke:${color};stroke-dasharray:${pct} 100;opacity:${p ? 1 : 0}`;
+  $('needle').setAttribute('transform', `rotate(${pct * 1.8} 120 120)`);
+  $('nodes').setAttribute('fill', color);
+  const r = slope();
+  $('rate').textContent = r === null ? '–' : r.toFixed(1) + tr(' cm/min', ' ซม./นาที');
+  $('eta').textContent = !p ? '–' : v >= red ? tr('at red now', 'ถึงระดับแดงแล้ว') : r > 2 ? '≈ ' + ((red - v) / r).toFixed(1) + tr(' min', ' นาที') : '–';
+  const g = $('trend').getContext('2d');
+  g.clearRect(0, 0, 520, 140);
+  g.font = '12px system-ui';
+  if (!p) { g.fillStyle = '#93b4c4'; g.fillText(tr('No data yet', 'ยังไม่มีข้อมูล'), 220, 75); return; }
+  const shown = data.slice(-60), y = n => 130 - n / tank * 120;
+  [0, cfg().yellow, red, tank].forEach(n => {
+    g.fillStyle = '#56809a';
+    g.fillRect(28, y(n), 492, 1);
+    g.fillText(n, 2, y(n) + 4);
+  });
+  [['raw', '#8a9aa8', 1], ['value', '#5fe3ee', 3]].forEach(([key, c, width]) => {
+    g.strokeStyle = c; g.lineWidth = width; g.beginPath();
+    shown.forEach((q, i) => g.lineTo(32 + i * 8.2, y(q[key])));
+    g.stroke();
+  });
+}
+function clearData() {
+  clearInterval(timer);
+  timer = null; data = []; raws = []; lastStatus = 'Green'; alerted = 0;
+  water = target = 0; raining = demo = false;
+  $('level').value = 0;
+  $('phone').innerHTML = `<small>${tr('No data yet', 'ยังไม่มีข้อมูล')}</small>`;
+  render();
+}
+function start() { if (!timer) { sample(); timer = setInterval(sample, 1000); } }
+$('level').oninput = () => { water = target = +$('level').value; raining = demo = false; start(); render(); };
+
+// Water tank simulation
+let water = 0, target = 0, raining = false, demo = false, muted = false, audio, last = 0, flashTimer;
+function move(amount) { raining = demo = false; target = Math.min(cfg().tank, Math.max(0, target + amount)); start(); }
+$('add').onclick = () => move(10);
+$('drain').onclick = () => move(-10);
+$('rain').onclick = () => { demo = false; raining = !raining; start(); };
+$('labReset').onclick = clearData;
+$('demo').onclick = () => { clearData(); demo = 'up'; start(); };
+$('mute').onclick = () => { muted = !muted; labels(); };
+document.addEventListener('click', () => { audio ??= new AudioContext(); audio.resume(); });
+function beep() {
+  if (muted || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  g.gain.value = .08; o.frequency.value = 2000; o.connect(g).connect(audio.destination);
+  o.start(); o.stop(audio.currentTime + .25);
+}
+function flash() {
+  all('.w.echo,.w.oled').forEach(w => w.classList.add('live'));
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => all('.w.echo,.w.oled').forEach(w => w.classList.remove('live')), 500);
+}
+function animate(now) {
+  const dt = Math.min(.1, (now - last) / 1000), {tank, red} = cfg(); last = now;
+  if (raining) target = Math.min(tank, target + dt);
+  if (demo === 'up') { target = Math.min(tank, target + 3 * dt); if (target >= Math.min(tank, red + 12)) demo = 'down'; }
+  else if (demo === 'down') { target = Math.max(0, target - 4 * dt); if (!target) demo = false; }
+  water += Math.max(-8 * dt, Math.min(8 * dt, target - water));
+  if (timer) $('level').value = water;
+  const h = water / tank * 230, surface = 308 - h, p = data.at(-1), hot = p?.status === 'Red';
+  $('water').setAttribute('y', surface); $('water').setAttribute('height', h);
+  [...$('waves').children].forEach((w, i) => {
+    const y = 80 + ((now / 900 + i / 3) % 1) * Math.max(0, surface - 88);
+    w.setAttribute('d', timer ? `M555 ${y}q20 10 40 0` : '');
+  });
+  $('dist').textContent = p ? (tank - p.raw).toFixed(1) + ' cm' : '';
+  $('o1').textContent = p ? p.value.toFixed(1) + ' cm' : 'PASCAL47';
+  $('o2').textContent = p ? statusName(p.status) : tr('No data', 'ไม่มีข้อมูล');
+  $('buzzer').classList.toggle('beep', hot);
+  all('.w.buz').forEach(w => w.classList.toggle('live', hot));
+  $('rain').classList.toggle('act', raining); $('demo').classList.toggle('act', !!demo);
+  requestAnimationFrame(animate);
+}
+['tank', 'yellow', 'red'].forEach(id => $(id).onchange = () => {
+  const {tank, yellow, red} = cfg();
+  if (!(tank >= 10 && tank <= 400 && yellow > 0 && yellow < red && red <= tank)) {
+    $('tank').value = 100; $('yellow').value = 50; $('red').value = 80;
+    toast(tr('Need 0 < yellow < red ≤ tank (10–400). Defaults restored.', 'ต้องเป็น 0 < เหลือง < แดง ≤ ความสูงถัง (10–400) คืนค่าเริ่มต้นแล้ว'), false);
+  }
+  $('level').max = $('tank').value;
+  clearData();
+});
+$('clear').onclick = clearData;
+$('csv').onclick = () => {
+  if (!data.length) return toast(tr('No data yet', 'ยังไม่มีข้อมูล'), false);
+  const lines = data.map(p => [p.time.toISOString(), p.raw.toFixed(2), p.value.toFixed(2), p.status, 'Simulated'].join(','));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['time_utc,raw_cm,filtered_cm,status,source\n' + lines.join('\n')], {type: 'text/csv'}));
+  a.download = 'pascal47_history.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+// Alerts
+let toastTimer;
+function toast(text, ok) {
+  const t = $('toast');
+  t.textContent = text;
+  t.style.display = 'block';
+  t.style.color = ok ? '#48d597' : '#ff8791';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.style.display = 'none', 5000);
+}
+async function post(url, fields) {
+  const form = new FormData();
+  Object.entries(fields).forEach(([k, v]) => form.append(k, v));
+  const res = await fetch(url, {method: 'POST', body: form});
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+}
+async function sendAlert(isTest) {
+  const p = data.at(-1);
+  const head = isTest ? tr('🧪 TEST ALERT', '🧪 ทดสอบการแจ้งเตือน') : p.status === 'Green' ? tr('✅ Water level is safe again', '✅ ระดับน้ำกลับสู่ปกติ') : tr('🚨 WATER LEVEL WARNING', '🚨 เตือนระดับน้ำ');
+  const text = `${head}\n${p ? `${statusName(p.status)} | ${p.value.toFixed(1)} cm` : tr('No data yet', 'ยังไม่มีข้อมูล')}\n(${tr('Simulated', 'ข้อมูลจำลอง')})`;
+  if (!data.length && !$('phone').querySelector('.msg')) $('phone').innerHTML = '';
+  else $('phone').querySelector('small:not(.msg small)')?.remove();
+  const msg = document.createElement('div');
+  msg.className = 'msg';
+  $('phone').prepend(msg);
+  const notes = [], add = (note, ok) => {
+    notes.push(note);
+    msg.textContent = `${new Date().toLocaleTimeString()}\n${text}\n${notes.join('\n')}`;
+    toast(notes.join(' | '), ok);
+  };
+  const jobs = [], send = (name, valid, url, fields) => {
+    if (!valid) return add(`❌ ${name}: ${tr('check settings in Alerts tab', 'ตรวจการตั้งค่าในแท็บแจ้งเตือน')}`, false);
+    jobs.push(post(url, fields).then(() => add(`✅ ${name} ${tr('sent', 'ส่งแล้ว')}`, true), e => add(`❌ ${name} ${tr('failed', 'ส่งไม่สำเร็จ')}: ${e.message}`, false)));
+  };
+  const hook = $('hook').value.trim(), token = $('token').value.trim(), chat = $('chat').value.trim();
+  const gas = $('gas').value.trim(), key = $('key').value;
+  if ($('useL').checked) {
+    if (!gas.startsWith('https://script.google.com/') || !key) add(`❌ LINE: ${tr('check settings in Alerts tab', 'ตรวจการตั้งค่าในแท็บแจ้งเตือน')}`, false);
+    else jobs.push(fetch(gas, {method: 'POST', mode: 'no-cors', body: JSON.stringify({key, message: text})})
+      .then(() => add(tr('Sent, please check LINE', 'ส่งแล้ว กรุณาตรวจสอบ LINE'), true), e => add('❌ LINE: ' + e.message, false)));
+  }
+  if ($('useD').checked)
+    send('Discord', /^https:\/\/((ptb|canary)\.)?discord(app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(hook), hook, {payload_json: JSON.stringify({content: text})});
+  if ($('useT').checked)
+    send('Telegram', /^\d+:[\w-]+$/.test(token) && chat, `https://api.telegram.org/bot${token}/sendMessage`, {chat_id: chat, text});
+  if (!$('useL').checked && !$('useD').checked && !$('useT').checked) add(tr('❌ Choose an alert channel', '❌ เลือกช่องทางแจ้งเตือน'), false);
+  await Promise.all(jobs);
+}
+all('.test').forEach(b => b.onclick = () => sendAlert(true));
+
+// Language: Thai by default
+let language = 'th';
+function tr(en, th) { return language === 'th' ? th : en; }
+function statusName(s) { return tr(s, {Green: 'ปกติ', Yellow: 'เฝ้าระวัง', Red: 'อันตราย'}[s]); }
+const OTHER = {"Innovating Flood Safety with Pascal's Geometry": "นวัตกรรมความปลอดภัยจากน้ำท่วมด้วยเรขาคณิตปาสคาล", "Overview": "ภาพรวม", "Theory": "ทฤษฎี", "Simulation": "จำลอง", "Alerts": "แจ้งเตือน", "Hardware": "อุปกรณ์", "Community": "ชุมชน", "Pascal's Triangle &": "สามเหลี่ยมปาสคาล และ", "Sierpinski Fractal": "แฟร็กทัล Sierpinski", "Generating antenna geometry": "สร้างรูปทรงเสาอากาศ", "Modulo 2 → fractal pattern": "มอดุโล 2 → ลายแฟร็กทัล", "Explore the theory": "ดูทฤษฎี", "Galton Board Simulation": "จำลองกระดาน Galton", "Binomial distribution, simulated balls:": "การแจกแจงทวินาม ลูกบอลจำลอง:", "Start Simulation": "เริ่มจำลอง", "Reset": "รีเซ็ต", "Gold line = expected curve": "เส้นทอง = เส้นโค้งที่คาดหมาย", "PASCAL47 Control Panel": "แผงควบคุม PASCAL47", "Auto alert": "แจ้งเตือนอัตโนมัติ", "Add noise (waves)": "เพิ่มสัญญาณรบกวน (คลื่น)", "Simulated water level:": "ระดับน้ำจำลอง:", "Tank cm": "ถัง (ซม.)", "Yellow": "เหลือง", "Red": "แดง", "Water level = tank height − sensor distance": "ระดับน้ำ = ความสูงถัง − ระยะเซนเซอร์", "Auto-generate Pascal Triangle": "สร้างสามเหลี่ยมปาสคาล", "Test Alert": "ทดสอบแจ้งเตือน", "Alert settings": "ตั้งค่าแจ้งเตือน", "Water Level Monitoring": "ติดตามระดับน้ำ", "Simulated data": "ข้อมูลจำลอง", "Rising speed:": "อัตราน้ำขึ้น:", "| Time to red:": "| เวลาถึงระดับแดง:", "History (Simulated, cm):": "ประวัติ (จำลอง, ซม.):", "■ raw": "■ ค่าดิบ", "■ filtered (Pascal)": "■ กรองแล้ว (ปาสคาล)", "Download CSV": "ดาวน์โหลด CSV", "Clear history": "ล้างประวัติ", "Node map (simulated): N1, N2, N3": "แผนที่โหนด (จำลอง): N1, N2, N3", "Alert log": "บันทึกการแจ้งเตือน", "(Simulated)": "(จำลอง)", "สามเหลี่ยมปาสคาล": "Pascal's triangle", "เริ่มจากเลข 1 ที่ยอด ขอบทั้งสองข้างเป็น 1 เสมอ ตัวเลขข้างในได้จากการบวกสองตัวที่อยู่เหนือมัน": "Start with 1 at the top. Both edges are always 1. Each inner number is the sum of the two above it.", "ตัวเลขแถวที่ n ตำแหน่งที่ k (เริ่มนับจาก 0) คือ": "The number in row n, position k (counting from 0) is", "หมายถึงจำนวนวิธีเลือกของ k ชิ้นจาก n ชิ้น เช่น C(4,2) = 6": "the number of ways to choose k items from n, e.g. C(4,2) = 6.", "ผลรวมของแถวที่ n คือ": "The sum of row n is", "เช่น แถว 4: 1+4+6+4+1 = 16": "e.g. row 4: 1+4+6+4+1 = 16", "เชื่อมกับการแจกแจงทวินาม": "Link to the binomial distribution", "ลูกบอลผ่านหมุด n แถว แต่ละครั้งไปซ้ายหรือขวาด้วยโอกาสเท่ากัน โอกาสตกช่องที่ k คือ": "A ball passes n rows of pegs, going left or right with equal chance. The chance of landing in bin k is", "นี่คือหลักการของกระดาน Galton": "This is how the Galton board works.", "สามเหลี่ยม Sierpinski": "Sierpinski triangle", "เริ่มจากสามเหลี่ยมทึบ แบ่งเป็น 4 รูปเล็ก ตัดรูปตรงกลางออก แล้วทำซ้ำกับ 3 รูปที่เหลือไปเรื่อย ๆ": "Split a solid triangle into 4 smaller ones, remove the middle one, then repeat on the other 3.", "ความคล้ายตัวเอง:": "Self-similarity:", "ซูมเข้าไปที่มุมใดก็เห็นรูปเหมือนรูปใหญ่": "zoom into any corner and it looks like the whole.", "มิติแฟร็กทัล:": "Fractal dimension:", "มีสำเนา 3 ชิ้น แต่ละชิ้นย่อครึ่งหนึ่ง จึงได้ log 3 / log 2 ≈": "3 copies, each half the size, so log 3 / log 2 ≈", "(มากกว่าเส้น แต่น้อยกว่าพื้นผิว)": "(more than a line, less than a surface)", "เชื่อมกัน: ระบายสีเลขคี่ (mod 2)": "Connection: colour the odd numbers (mod 2)", "ระบายสีช่องที่ C(n,k) เป็นเลขคี่ (หาร 2 เหลือเศษ 1) จะได้ลาย Sierpinski ลองเลื่อนดู โดยเฉพาะ 8, 16, 32, 64 แถว": "Colour the cells where C(n,k) is odd to get the Sierpinski pattern. Try 8, 16, 32 and 64 rows.", "จำนวนแถว:": "Rows:", "ตัวกรองปาสคาล": "Pascal filter", "ใช้แถวที่ 4 ของสามเหลี่ยมปาสคาล": "Row 4 of Pascal's triangle,", "(ผลรวม 16) เป็นน้ำหนักเฉลี่ยค่าจากเซนเซอร์ 5 ค่าล่าสุด": "(sum 16), weights the last 5 sensor readings.", "ค่ากลางมีน้ำหนักมากที่สุด คลื่นที่ทำให้ค่ากระโดดชั่วครู่จึงถูกเกลี่ยลง ช่วยลดการแจ้งเตือนผิดพลาด (แต่ไม่ได้กำจัดทั้งหมด) ข้อแลกเปลี่ยนคือผลช้าลงประมาณ 2 ค่าการอ่าน": "The middle reading weighs most, so brief jumps from waves are smoothed. This reduces false alerts but does not remove them all. The cost is a delay of about 2 readings.", "ลองเปิด “Add noise” ในแผงควบคุม แล้วเทียบเส้น raw กับ filtered": "Turn on “Add noise” and compare the raw and filtered lines.", "การประยุกต์: เสาอากาศแฟร็กทัล": "Application: fractal antennas", "เสาอากาศรูป Sierpinski มีโครงสร้างซ้ำหลายขนาด จึงทำงานได้หลายย่านความถี่ในเสาเดียว และช่วยประหยัดพื้นที่ได้": "A Sierpinski antenna repeats its shape at several sizes, so one compact antenna can work on several frequency bands.", "แนวคิดสำหรับโหนดวัดน้ำท่วม:": "Idea for flood sensor nodes:", "เซนเซอร์วัดระดับน้ำ → ไมโครคอนโทรลเลอร์ → ส่งข้อมูลไร้สาย (เช่น LoRa หรือ Wi-Fi) ผ่านเสาอากาศแฟร็กทัล → แจ้งเตือนชุมชน": "Water sensor → microcontroller → wireless link (LoRa or Wi-Fi) through a fractal antenna → community alert", "ข้อควรรู้: ต้องคำนวณขนาด จำลอง และวัดจริงให้ตรงกับความถี่ที่ใช้ ลายแฟร็กทัลอย่างเดียวไม่รับประกันว่าสัญญาณจะดีขึ้น": "Note: the size must be calculated, simulated and measured for the frequency used. A fractal shape alone does not guarantee a better signal.", "ช่องทางแจ้งเตือน": "Alert channels", "ค่าเหล่านี้ไม่ถูกบันทึก ปิดหน้าแล้วต้องกรอกใหม่": "These values are not saved. Enter them again after reloading.", "กด New Webhook และเลือกห้อง": "Click New Webhook and pick a channel", "กด Copy Webhook URL แล้ววางด้านบน": "Click Copy Webhook URL and paste it above", "คุยกับ @BotFather พิมพ์ /newbot แล้วคัดลอก token": "Message @BotFather, send /newbot and copy the token", "ส่งข้อความหาบอตของคุณ 1 ข้อความ": "Send your bot one message", "เปิด https://api.telegram.org/bot<TOKEN>/getUpdates แล้วดูเลข chat → id": "Open https://api.telegram.org/bot<TOKEN>/getUpdates and find chat → id", "กรอกทั้งสองค่า ติ๊ก Telegram และกด Test Alert": "Fill in both, tick Telegram and press Test Alert", "ห้ามแชร์ token หรือ webhook URL": "Never share your token or webhook URL", "อุปกรณ์และหน้าที่": "Parts and what they do", "อุปกรณ์": "Part", "หน้าที่": "Job", "สมองกล อ่านเซนเซอร์ คำนวณ และต่อ Wi-Fi": "The brain: reads the sensor, calculates, connects to Wi-Fi", "วัดระยะถึงผิวน้ำด้วยคลื่นอัลตราโซนิก": "Measures the distance to the water with ultrasound", "จอ OLED 0.96\"": "0.96\" OLED", "แสดงระดับน้ำและสถานะ": "Shows level and status", "ส่งเสียงเตือนที่จุดติดตั้ง": "Sounds a local alarm", "ส่งข้อความผ่าน Discord หรือ Telegram": "Sends messages through LINE, Discord or Telegram", "ต่อวงจรทดลองโดยไม่ต้องบัดกรี": "Builds test circuits without soldering", "สายจัมเปอร์": "Jumper wires", "เชื่อมอุปกรณ์เข้าด้วยกัน": "Connect the parts", "เสาอากาศ Sierpinski": "Sierpinski antenna", "ส่วนทดลองรับส่งสัญญาณไร้สายจากลายแฟร็กทัล": "Experimental wireless antenna with a fractal pattern", "หัวแร้ง": "Soldering iron", "บัดกรีขาอุปกรณ์และขั้วต่อเสาอากาศ": "Solders pins and antenna connectors", "เวอร์เนียร์ดิจิทัล": "Digital caliper", "วัดขนาดลายเสาอากาศและชิ้นส่วน": "Measures the antenna pattern and parts", "ตารางต่อสาย": "Wiring table", "ขาอุปกรณ์": "Part pin", "ต่อกับ ESP32": "ESP32 connection", "ผ่านตัวต้านทาน 1kΩ เข้า GPIO18 และต่อ 2kΩ จาก GPIO18 ลง GND": "Through 1kΩ to GPIO18, plus 2kΩ from GPIO18 to GND", "เสาอากาศ": "Antenna", "ขั้ว U.FL ผ่านสายโคแอกซ์ (ต้องใช้ ESP32-WROOM-32U)": "U.FL connector with coax (needs ESP32-WROOM-32U)", "ข้อควรระวัง:": "Caution:", "ขา Echo ส่งไฟ 5V ต้องแบ่งแรงดันก่อนเข้า ESP32 และห้ามต่อเสาอากาศเข้าขา GPIO": "Echo outputs 5V: divide it before the ESP32. Never connect the antenna to a GPIO pin.", "Hardware Simulation": "จำลองฮาร์ดแวร์", "Add water": "เติมน้ำ", "Drain": "ระบายน้ำ", "Rain": "ฝนตก", "Demo": "สาธิต", "LINE secret key": "รหัสลับ (key) สำหรับ LINE"};
+const texts = [], walker = document.createTreeWalker(document.querySelector('.wrap'), NodeFilter.SHOW_TEXT);
+while (walker.nextNode()) {
+  const node = walker.currentNode, key = node.data.trim();
+  if (OTHER[key] && !node.parentElement.closest('#community')) texts.push({node, key, full: node.data});
+}
+function labels() {
+  texts.forEach(({node, key, full}) => node.data = /[ก-๙]/.test(key) === (language === 'th') ? full : full.replace(key, () => OTHER[key]));
+  document.documentElement.lang = language;
+  $('lang').textContent = tr('ไทย', 'English');
+  $('mute').textContent = muted ? tr('Unmute buzzer', 'เปิดเสียง') : tr('Mute buzzer', 'ปิดเสียง');
+  $('start').textContent = running ? tr('Pause', 'หยุดชั่วคราว') : tr('Start Simulation', 'เริ่มจำลอง');
+}
+$('lang').onclick = () => {
+  language = language === 'th' ? 'en' : 'th';
+  labels();
+  if (!data.length) $('phone').innerHTML = $('phone').querySelector('.msg') ? $('phone').innerHTML : `<small>${tr('No data yet', 'ยังไม่มีข้อมูล')}</small>`;
+  render();
+};
+
+drawPascal($('mini'), 32, false);
+setRows(16);
+reset();
+labels();
+clearData();
+requestAnimationFrame(animate);
+frame();
+</script>
+</body>
+</html>
